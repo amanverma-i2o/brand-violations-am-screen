@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error("[api/keywords] POST failed:", error)
-    return jsonError("Failed to save keyword.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to save keyword.", 500)
   }
 }
 
@@ -117,6 +117,6 @@ export async function DELETE(request: Request) {
     })
   } catch (error) {
     console.error("[api/keywords] DELETE failed:", error)
-    return jsonError("Failed to delete keyword.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to delete keyword.", 500)
   }
 }

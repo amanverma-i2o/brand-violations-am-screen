@@ -70,6 +70,6 @@ export async function PUT(request: Request, context: RouteContext) {
     })
   } catch (error) {
     console.error("[api/case-data/[suspect_product_code]] PUT failed:", error)
-    return jsonError("Failed to save case data.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to save case data.", 500)
   }
 }

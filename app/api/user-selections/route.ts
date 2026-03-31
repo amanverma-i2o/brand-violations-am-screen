@@ -109,7 +109,7 @@ export async function PUT(request: Request) {
     }
 
     console.error("[api/user-selections] PUT failed:", error)
-    return jsonError("Failed to save user selections.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to save user selections.", 500)
   } finally {
     client?.release()
   }

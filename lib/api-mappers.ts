@@ -15,9 +15,11 @@ type ProductStatusHistoryItem = {
   date: string
 }
 
-type AMViolationApiRow = AMViolationRecord & {
+export type AMViolationApiRow = AMViolationRecord & {
   product_status_history?: ProductStatusHistoryItem[] | string | null
 }
+
+export type AMViolationApiResponse = ReturnType<typeof mapViolationRow>
 
 export function mapCaseDataRecord(row: CaseDataRecord): CaseData {
   return {

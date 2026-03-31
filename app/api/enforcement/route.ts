@@ -86,6 +86,6 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error("[api/enforcement] POST failed:", error)
-    return jsonError("Failed to submit enforcement request.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to submit enforcement request.", 500)
   }
 }

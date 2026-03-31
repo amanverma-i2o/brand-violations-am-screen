@@ -36,6 +36,7 @@ import {
 } from "lucide-react"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { cn } from "@/lib/utils" // Assuming cn utility is available
+import type { AMViolationApiResponse } from "@/lib/api-mappers"
 import jsPDF from "jspdf"
 import html2canvas from "html2canvas"
 
@@ -794,7 +795,7 @@ export function BrandViolationManager() {
     )
   }
 
-  const mapAmApiRecord = (record: any): AMDataType => ({
+  const mapAmApiRecord = (record: AMViolationApiResponse): AMDataType => ({
     ...record,
     master_type: mapProductGroup(record.master_type),
     suspect_image: record.suspect_image || toPrimaryImage(record.suspect_all_images),
@@ -821,7 +822,7 @@ export function BrandViolationManager() {
     }
 
     try {
-      const record = mapAmApiRecord(await fetchJson<any>(`/api/violations/${encodeURIComponent(productCode)}`))
+      const record = mapAmApiRecord(await fetchJson<AMViolationApiResponse>(`/api/violations/${encodeURIComponent(productCode)}`))
       return mergeAmRecordIntoState(record)
     } catch (error) {
       console.error("[v0] Failed to hydrate AM record details:", productCode, error)
@@ -881,64 +882,37 @@ export function BrandViolationManager() {
   
   // Generate PDF from selected records
   const generatePDF = async () => {
-    // First, save current modal data if modal is open
+    // Build a snapshot of case data with current modal values merged in (no setTimeout needed)
+    const caseDataSnapshot = { ...amCaseData }
     if (isAmModalOpen && selectedAmRecord) {
       const currentProductCode = selectedAmRecord.suspect_product_code
-      setAmCaseData((prev) => ({
-        ...prev,
-        [currentProductCode]: {
-          ...prev[currentProductCode],
-          violationTypes: amViolationTypes,
-          infringementTypes: infringementTypes,
-          trademarkNumber: trademarkNumber,
-          complaintVerbiage: complaintVerbiage,
-          caseNotes: caseNotes,
-          masterProductUrl: masterProductUrl,
-        },
-      }))
-      console.log("[v0] Saved current modal data before PDF generation")
+      caseDataSnapshot[currentProductCode] = {
+        ...caseDataSnapshot[currentProductCode],
+        violationTypes: amViolationTypes,
+        infringementTypes: infringementTypes,
+        trademarkNumber: trademarkNumber,
+        complaintVerbiage: complaintVerbiage,
+        caseNotes: caseNotes,
+        masterProductUrl: masterProductUrl,
+      }
+      // Also persist to state for UI consistency
+      setAmCaseData(caseDataSnapshot)
     }
-    
-    // Wait a moment for state to update
-    await new Promise(resolve => setTimeout(resolve, 100))
-    
+
     const selectedData = await Promise.all(
       filteredAmData
         .filter((record) => selectedRecords.has(record.suspect_product_code))
         .map(async (record) => (await hydrateAmRecordDetails(record.suspect_product_code)) || record),
     )
     if (selectedData.length === 0) return
-    
-    console.log("[v0] Generating PDF for", selectedData.length, "records")
-    
+
     const pdf = new jsPDF("p", "mm", "a4")
     const pageWidth = pdf.internal.pageSize.getWidth()
     const pageHeight = pdf.internal.pageSize.getHeight()
-    
+
     for (let i = 0; i < selectedData.length; i++) {
       const record = selectedData[i]
-      let caseData = amCaseData[record.suspect_product_code] || {}
-      
-      // If this is the currently open record in the modal, use current state values
-      if (isAmModalOpen && selectedAmRecord && selectedAmRecord.suspect_product_code === record.suspect_product_code) {
-        caseData = {
-          ...caseData,
-          violationTypes: amViolationTypes,
-          infringementTypes: infringementTypes,
-          trademarkNumber: trademarkNumber,
-          complaintVerbiage: complaintVerbiage,
-          caseNotes: caseNotes,
-          masterProductUrl: masterProductUrl,
-        }
-        console.log("[v0] Using current modal state for:", record.suspect_product_code)
-      }
-      
-      console.log("[v0] PDF Record", i + 1, ":", record.suspect_product_code)
-      console.log("[v0] Case Data:", caseData)
-      console.log("[v0] Violation Types:", caseData.violationTypes)
-      console.log("[v0] Infringement Types:", caseData.infringementTypes)
-      console.log("[v0] Complaint Verbiage:", caseData.complaintVerbiage ? caseData.complaintVerbiage.substring(0, 50) : "NONE")
-      console.log("[v0] Case Notes:", caseData.caseNotes ? caseData.caseNotes.substring(0, 50) : "NONE")
+      const caseData = caseDataSnapshot[record.suspect_product_code] || {}
       
       if (i > 0) pdf.addPage()
       
@@ -1162,7 +1136,7 @@ export function BrandViolationManager() {
       try {
         const [legacyData, violationsData, caseData, selectionData, enforcementData] = await Promise.all([
           fetchJson<ViolationType[]>("/api/legacy-violations"),
-          fetchJson<any[]>("/api/violations"),
+          fetchJson<AMViolationApiResponse[]>("/api/violations"),
           fetchJson<Record<string, AmCaseDataEntry>>("/api/case-data"),
           fetchJson<Record<string, UserSelection>>("/api/user-selections"),
           fetchJson<Record<string, EnforcementApiRow>>("/api/enforcement"),

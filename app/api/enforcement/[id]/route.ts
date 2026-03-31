@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { mapEnforcementRow } from "@/lib/api-mappers"
 import { asNullableString, decodeRouteParam, jsonError, parseRequestJson } from "@/lib/api-utils"
 import { query } from "@/lib/db"
+import { ENFORCEMENT_WORKFLOW_STATUSES } from "@/lib/db-types"
 import type { EnforcementQueueRecord } from "@/lib/db-types"
 
 type RouteContext = {
@@ -29,6 +30,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       return jsonError("status is required.", 400)
     }
 
+    if (!(ENFORCEMENT_WORKFLOW_STATUSES as readonly string[]).includes(status)) {
+      return jsonError(`Invalid status. Must be one of: ${ENFORCEMENT_WORKFLOW_STATUSES.join(", ")}`, 400)
+    }
+
     const result = await query<EnforcementRow>(
       `
         update enforcement_queue
@@ -49,6 +54,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     })
   } catch (error) {
     console.error("[api/enforcement/[id]] PATCH failed:", error)
-    return jsonError("Failed to update enforcement status.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to update enforcement status.", 500)
   }
 }

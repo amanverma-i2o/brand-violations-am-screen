@@ -63,6 +63,6 @@ export async function PUT(request: Request, context: RouteContext) {
     })
   } catch (error) {
     console.error("[api/user-selections/[suspect_product_code]] PUT failed:", error)
-    return jsonError("Failed to save user selection.", 500, error instanceof Error ? error.message : undefined)
+    return jsonError("Failed to save user selection.", 500)
   }
 }

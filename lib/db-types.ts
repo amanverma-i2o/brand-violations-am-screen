@@ -2,7 +2,8 @@ export type ProductStatus = "Active" | "Suppressed" | "Re-listed"
 
 export type ResellerTag = "Active" | "New" | "Not Listed"
 
-export type EnforcementWorkflowStatus = "pending" | "in_progress" | "completed" | "cancelled"
+export const ENFORCEMENT_WORKFLOW_STATUSES = ["pending", "in_progress", "completed", "cancelled"] as const
+export type EnforcementWorkflowStatus = (typeof ENFORCEMENT_WORKFLOW_STATUSES)[number]
 
 export interface LegacyViolationRecord {
   id?: number

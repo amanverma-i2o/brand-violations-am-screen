@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "components/brand-violation-manager.tsx",
+    "lib/db.ts",
+    "lib/db-types.ts",
+    "lib/api-*.ts"
+  ]
+}

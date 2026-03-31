@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "app/api/**/*.ts",
+    "lib/api-*.ts",
+    "lib/db.ts",
+    "lib/db-types.ts",
+    "scripts/test-phase2-api.ts",
+    "scripts/verify-db-state.ts",
+    "scripts/migrate-csv-to-db.ts"
+  ]
+}

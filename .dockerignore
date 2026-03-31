@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+.claude
+*.md
+docs/
+scripts/
+*.err.log
+*.out.log
+.env*
+*.pem
+*.key
+Thumbs.db
+Desktop.ini
+.DS_Store

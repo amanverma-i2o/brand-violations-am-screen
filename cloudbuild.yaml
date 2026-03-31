@@ -1,0 +1,46 @@
+steps:
+  # Build the Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+      - '.'
+
+  # Push to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+
+  # Deploy to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'brand-violation-am'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--no-allow-unauthenticated'
+      - '--add-cloudsql-instances=${_CLOUD_SQL_INSTANCE}'
+      - '--set-env-vars=DB_SECRET_VERSION_NAME=${_DB_SECRET_VERSION},DB_DATABASE_NAME=${_DB_DATABASE_NAME}'
+      - '--memory=512Mi'
+      - '--cpu=1'
+      - '--min-instances=0'
+      - '--max-instances=3'
+      - '--concurrency=80'
+
+substitutions:
+  _REGION: us-central1
+  _REPO_NAME: brand-violation
+  _CLOUD_SQL_INSTANCE: ''     # Set via trigger: PROJECT_ID:REGION:INSTANCE_NAME
+  _DB_SECRET_VERSION: ''      # Set via trigger: projects/PROJECT_NUM/secrets/SECRET_NAME/versions/latest
+  _DB_DATABASE_NAME: ''       # Set via trigger: i2oretail_dev
+
+images:
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+
+options:
+  logging: CLOUD_LOGGING_ONLY

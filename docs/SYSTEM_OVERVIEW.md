@@ -33,7 +33,8 @@ Next.js API Routes
   -> lib/db.ts
 
 PostgreSQL
-  -> i2oretail_dev
+  -> configured application database
+  -> i2oretail_dev schema
   -> 8 core tables
 ```
 
@@ -180,7 +181,8 @@ The DB layer supports:
 - direct connection settings from the secret payload
 - URL-based connection strings
 - Cloud SQL connector-style connection strings
-- database override to `i2oretail_dev`
+- optional database override via `DB_DATABASE_NAME`
+- schema search path defaulting to `i2oretail_dev, public`
 
 ### API Helpers
 
@@ -202,7 +204,7 @@ The current database uses 8 primary tables.
 | `case_data` | persisted case workflow state per suspect product |
 | `user_selections` | persisted user selections per suspect product |
 | `note_history` | saved note versions |
-| `enforcement_queue` | enforcement submissions and status |
+| `brand_violation_enforcement_queue` | enforcement submissions and status |
 | `product_status_history` | weekly status snapshots |
 
 ### `am_violations`
@@ -232,7 +234,7 @@ Stores current working case state per suspect product:
 
 Stores saved note versions for a suspect product over time.
 
-### `enforcement_queue`
+### `brand_violation_enforcement_queue`
 
 Tracks reseller submissions for enforcement review with statuses:
 - `pending`
@@ -422,7 +424,7 @@ If network access is blocked, `pnpm-lock.yaml` may not be refreshable even when 
 
 - The system now depends on database availability for all core workflows
 - Secret Manager or local `DATABASE_URL` must be configured correctly
-- The database currently targets `i2oretail_dev`
+- The application tables live in the `i2oretail_dev` schema of the configured PostgreSQL database
 - The CSV bootstrap files in `public/` have been retired
 
 ---

@@ -364,7 +364,12 @@ const mapProductGroup = (masterType: string | undefined): string => {
 }
 
 const fetchJson = async <T,>(input: RequestInfo | URL, init?: RequestInit): Promise<T> => {
-  const response = await fetch(input, init)
+  const apiKey = process.env.NEXT_PUBLIC_API_KEY
+  const headers: Record<string, string> = {
+    ...(init?.headers as Record<string, string>),
+    ...(apiKey ? { "x-api-key": apiKey } : {}),
+  }
+  const response = await fetch(input, { ...init, headers })
   if (!response.ok) {
     const errorText = await response.text().catch(() => "")
     throw new Error(errorText || `Request failed with status ${response.status}`)
@@ -796,11 +801,47 @@ export function BrandViolationManager() {
   }
 
   const mapAmApiRecord = (record: AMViolationApiResponse): AMDataType => ({
-    ...record,
-    master_type: mapProductGroup(record.master_type),
-    suspect_image: record.suspect_image || toPrimaryImage(record.suspect_all_images),
-    master_image_1: record.master_image_1 || toPrimaryImage(record.master_all_images),
-    suspect_reseller_url: record.suspect_reseller_url || record.reseller_url || "",
+    org_id: record.org_id ?? "",
+    org_name: record.org_name,
+    period: record.period ?? "",
+    region: record.region ?? "",
+    platform: record.platform ?? "",
+    suspect_product_code: record.suspect_product_code,
+    suspect_title: record.suspect_title ?? "",
+    suspect_brand: record.suspect_brand ?? "",
+    suspect_all_images: record.suspect_all_images ?? "",
+    suspect_bullet_points: record.suspect_bullet_points ?? "",
+    suspect_a_plus: record.suspect_a_plus ?? "",
+    suspect_description: record.suspect_description ?? "",
+    suspect_category: record.suspect_category ?? "",
+    suspect_rating: record.suspect_rating ?? "",
+    suspect_review_count: record.suspect_review_count ?? "",
+    suspect_image: record.suspect_image ?? toPrimaryImage(record.suspect_all_images ?? undefined),
+    suspect_url: record.suspect_url ?? "",
+    reseller_url: record.reseller_url ?? "",
+    suspect_reseller_url: record.suspect_reseller_url ?? record.reseller_url ?? "",
+    product_code: record.product_code ?? "",
+    suspect_reseller_name: record.suspect_reseller_name ?? "",
+    "lost sales": record["lost sales"] ?? "",
+    master_title: record.master_title ?? "",
+    master_brand: record.master_brand ?? "",
+    master_all_images: record.master_all_images ?? "",
+    master_image_1: record.master_image_1 ?? toPrimaryImage(record.master_all_images ?? undefined),
+    master_bullet_points: record.master_bullet_points ?? "",
+    master_a_plus: record.master_a_plus ?? "",
+    master_description: record.master_description ?? "",
+    master_category: record.master_category ?? "",
+    master_rating: record.master_rating ?? "",
+    master_review_count: record.master_review_count ?? "",
+    violation_type: record.violation_type ?? "",
+    master_type: mapProductGroup(record.master_type ?? undefined),
+    pc_category: record.pc_category ?? "",
+    pc_brand: record.pc_brand ?? "",
+    rt_team_status: record.rt_team_status ?? "",
+    rt_team_member: record.rt_team_member ?? "",
+    comment: record.comment ?? "",
+    product_status: record.product_status ?? undefined,
+    product_status_date: record.product_status_date ?? "",
     product_status_history: Array.isArray(record.product_status_history) ? record.product_status_history : [],
     details_loaded: Boolean(record.details_loaded),
   })

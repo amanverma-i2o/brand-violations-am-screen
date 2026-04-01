@@ -1,4 +1,6 @@
-CREATE TABLE IF NOT EXISTS am_violations (
+CREATE SCHEMA IF NOT EXISTS i2oretail_dev;
+
+CREATE TABLE IF NOT EXISTS i2oretail_dev.am_violations (
   id SERIAL PRIMARY KEY,
   org_id TEXT,
   org_name TEXT NOT NULL,
@@ -42,12 +44,12 @@ CREATE TABLE IF NOT EXISTS am_violations (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_am_violations_org_name ON am_violations (org_name);
-CREATE INDEX IF NOT EXISTS idx_am_violations_suspect_product_code ON am_violations (suspect_product_code);
-CREATE INDEX IF NOT EXISTS idx_am_violations_product_code ON am_violations (product_code);
-CREATE INDEX IF NOT EXISTS idx_am_violations_platform_region ON am_violations (platform, region);
+CREATE INDEX IF NOT EXISTS idx_am_violations_org_name ON i2oretail_dev.am_violations (org_name);
+CREATE INDEX IF NOT EXISTS idx_am_violations_suspect_product_code ON i2oretail_dev.am_violations (suspect_product_code);
+CREATE INDEX IF NOT EXISTS idx_am_violations_product_code ON i2oretail_dev.am_violations (product_code);
+CREATE INDEX IF NOT EXISTS idx_am_violations_platform_region ON i2oretail_dev.am_violations (platform, region);
 
-CREATE TABLE IF NOT EXISTS legacy_violations (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.legacy_violations (
   id SERIAL PRIMARY KEY,
   org_name TEXT NOT NULL,
   suspect_product_code VARCHAR(64) NOT NULL,
@@ -78,7 +80,7 @@ CREATE TABLE IF NOT EXISTS legacy_violations (
   master_image_5 TEXT
 );
 
-CREATE TABLE IF NOT EXISTS keywords (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.keywords (
   id SERIAL PRIMARY KEY,
   keyword TEXT NOT NULL,
   client_name TEXT,
@@ -90,9 +92,9 @@ CREATE TABLE IF NOT EXISTS keywords (
   period TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_keywords_org_name_platform ON keywords (org_name, platform);
+CREATE INDEX IF NOT EXISTS idx_keywords_org_name_platform ON i2oretail_dev.keywords (org_name, platform);
 
-CREATE TABLE IF NOT EXISTS case_data (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.case_data (
   suspect_product_code VARCHAR(64) PRIMARY KEY,
   case_status TEXT,
   case_id TEXT,
@@ -105,7 +107,7 @@ CREATE TABLE IF NOT EXISTS case_data (
   master_product_url TEXT
 );
 
-CREATE TABLE IF NOT EXISTS user_selections (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.user_selections (
   suspect_product_code VARCHAR(64) PRIMARY KEY,
   violation_types TEXT[],
   wrong_master BOOLEAN NOT NULL DEFAULT FALSE,
@@ -115,7 +117,7 @@ CREATE TABLE IF NOT EXISTS user_selections (
   partial_match BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-CREATE TABLE IF NOT EXISTS note_history (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.note_history (
   id BIGSERIAL PRIMARY KEY,
   suspect_product_code VARCHAR(64) NOT NULL,
   note TEXT NOT NULL,
@@ -123,9 +125,9 @@ CREATE TABLE IF NOT EXISTS note_history (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_note_history_suspect_product_code ON note_history (suspect_product_code);
+CREATE INDEX IF NOT EXISTS idx_note_history_suspect_product_code ON i2oretail_dev.note_history (suspect_product_code);
 
-CREATE TABLE IF NOT EXISTS enforcement_queue (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.brand_violation_enforcement_queue (
   id SERIAL PRIMARY KEY,
   suspect_product_code VARCHAR(64) NOT NULL,
   reseller_name TEXT NOT NULL,
@@ -138,7 +140,7 @@ CREATE TABLE IF NOT EXISTS enforcement_queue (
   UNIQUE (suspect_product_code, reseller_name)
 );
 
-CREATE TABLE IF NOT EXISTS product_status_history (
+CREATE TABLE IF NOT EXISTS i2oretail_dev.product_status_history (
   id BIGSERIAL PRIMARY KEY,
   suspect_product_code VARCHAR(64) NOT NULL,
   status VARCHAR(32) NOT NULL,
@@ -148,4 +150,4 @@ CREATE TABLE IF NOT EXISTS product_status_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_product_status_history_code_date
-  ON product_status_history (suspect_product_code, observed_date DESC);
+  ON i2oretail_dev.product_status_history (suspect_product_code, observed_date DESC);

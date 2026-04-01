@@ -5,6 +5,7 @@
   "scripts": {
     "build": "next build",
     "db:migrate": "tsx scripts/migrate-csv-to-db.ts",
+    "db:migrate-schema": "tsx scripts/migrate-db-public-to-schema.ts",
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start"

@@ -27,7 +27,7 @@ pnpm db:migrate
 ## Important Notes
 
 - The app now depends on PostgreSQL and DB credentials being available through Secret Manager or `DATABASE_URL`.
-- The active target database is `i2oretail_dev`.
+- The app now targets the `i2oretail_dev` schema in the configured PostgreSQL database.
 - In this environment, Webpack-based dev has been more reliable than Turbopack because of a Windows symlink issue with `pg`.
 - Local dev can feel slower than production because the app still has a large client component and API routes compile on first request.
 

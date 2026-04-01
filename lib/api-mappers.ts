@@ -19,7 +19,12 @@ export type AMViolationApiRow = AMViolationRecord & {
   product_status_history?: ProductStatusHistoryItem[] | string | null
 }
 
-export type AMViolationApiResponse = ReturnType<typeof mapViolationRow>
+export type AMViolationApiResponse = ReturnType<typeof mapViolationRow> & {
+  suspect_image?: string | null
+  master_image_1?: string | null
+  suspect_reseller_url?: string | null
+  details_loaded?: boolean | null
+}
 
 export function mapCaseDataRecord(row: CaseDataRecord): CaseData {
   return {

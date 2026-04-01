@@ -17,7 +17,7 @@ Key workflows:
 - **Language:** TypeScript 5.7.3 with strict mode and `@/*` path alias
 - **Styling:** Tailwind CSS 4.1.9
 - **UI Components:** Shadcn/ui + Radix UI
-- **Database:** PostgreSQL (`i2oretail_dev`) accessed through `pg`
+- **Database:** PostgreSQL accessed through `pg`, with app tables stored in the `i2oretail_dev` schema
 - **Secrets / Infra:** GCP Secret Manager and Cloud SQL connector fallback
 - **PDF Export:** jsPDF + html2canvas
 - **Charts:** Recharts
@@ -91,7 +91,7 @@ Primary tables:
 - `case_data`
 - `user_selections`
 - `note_history`
-- `enforcement_queue`
+- `brand_violation_enforcement_queue`
 - `product_status_history`
 
 ## Data Flow

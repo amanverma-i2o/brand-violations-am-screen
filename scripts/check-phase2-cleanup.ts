@@ -13,7 +13,7 @@ async function main() {
         (select count(*)::text from case_data where suspect_product_code like $1) as case_data_count,
         (select count(*)::text from user_selections where suspect_product_code like $1) as user_selection_count,
         (select count(*)::text from note_history where suspect_product_code like $1) as note_history_count,
-        (select count(*)::text from enforcement_queue where suspect_product_code like $1) as enforcement_count
+        (select count(*)::text from brand_violation_enforcement_queue where suspect_product_code like $1) as enforcement_count
     `,
     [testPrefix],
   )

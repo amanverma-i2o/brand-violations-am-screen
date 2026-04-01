@@ -36,7 +36,10 @@ async function recordResult(name: string, response: Response, details: Record<st
 
 async function cleanup() {
   await query(`delete from note_history where suspect_product_code in ($1, $2)`, [testCode, secondTestCode])
-  await query(`delete from enforcement_queue where suspect_product_code in ($1, $2)`, [testCode, secondTestCode])
+  await query(`delete from brand_violation_enforcement_queue where suspect_product_code in ($1, $2)`, [
+    testCode,
+    secondTestCode,
+  ])
   await query(`delete from case_data where suspect_product_code in ($1, $2)`, [testCode, secondTestCode])
   await query(`delete from user_selections where suspect_product_code in ($1, $2)`, [testCode, secondTestCode])
 }

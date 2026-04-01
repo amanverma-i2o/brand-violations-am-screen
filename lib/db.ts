@@ -5,11 +5,10 @@ import { Pool, type PoolConfig, type QueryResult, type QueryResultRow } from "pg
 const SECRET_VERSION_NAME =
   process.env.DB_SECRET_VERSION_NAME ??
   "projects/802591513728/secrets/i2o_local_app_db_details/versions/latest"
-const DATABASE_NAME_OVERRIDE = process.env.DB_DATABASE_NAME?.trim() || "i2oretail_dev"
 const DEFAULT_POOL_OPTIONS = {
   max: 10,
   idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
+  connectionTimeoutMillis: 15_000,
 } satisfies Pick<PoolConfig, "max" | "idleTimeoutMillis" | "connectionTimeoutMillis">
 
 type SupportedSecretShape = Record<string, unknown>
@@ -71,6 +70,14 @@ function quoteIdentifier(identifier: string) {
   return `"${identifier.replace(/"/g, "\"\"")}"`
 }
 
+function getDatabaseNameOverride() {
+  return process.env.DB_DATABASE_NAME?.trim() || null
+}
+
+function getSchemaName() {
+  return process.env.DB_SCHEMA_NAME?.trim() || "i2oretail_dev"
+}
+
 function pickString(record: SupportedSecretShape, keys: string[]) {
   for (const key of keys) {
     const value = record[key]
@@ -110,7 +117,8 @@ function normalizeConnectionString(value: string) {
 }
 
 function applyDatabaseOverrideToConnectionString(connectionString: string) {
-  if (!DATABASE_NAME_OVERRIDE) {
+  const databaseNameOverride = getDatabaseNameOverride()
+  if (!databaseNameOverride) {
     return connectionString
   }
 
@@ -119,8 +127,12 @@ function applyDatabaseOverrideToConnectionString(connectionString: string) {
     return connectionString
   }
 
-  parsed.pathname = `/${DATABASE_NAME_OVERRIDE}`
+  parsed.pathname = `/${databaseNameOverride}`
   return parsed.toString()
+}
+
+function buildSearchPathOptions() {
+  return `-c search_path=${getSchemaName()},public`
 }
 
 function parseUrl(value: string) {
@@ -190,7 +202,8 @@ function buildDirectPoolTargetFromRecord(record: SupportedSecretShape): PoolTarg
       port,
       user,
       password,
-      database: DATABASE_NAME_OVERRIDE ?? database,
+      database: getDatabaseNameOverride() ?? database,
+      options: buildSearchPathOptions(),
       ssl: getSslConfig(record, true),
       ...DEFAULT_POOL_OPTIONS,
     },
@@ -219,6 +232,7 @@ function buildUrlPoolTargetFromRecord(record: SupportedSecretShape): PoolTarget 
       connectionString: applyDatabaseOverrideToConnectionString(normalizeConnectionString(connectionString)),
       user: user ?? undefined,
       password: password ?? undefined,
+      options: buildSearchPathOptions(),
       ssl: getSslConfig(record, true),
       ...DEFAULT_POOL_OPTIONS,
     },
@@ -250,7 +264,9 @@ function buildConnectorTargetFromRecord(record: SupportedSecretShape): Connector
     parsed.searchParams.get("password") ??
     pickString(record, ["password", "pass", "db_password", "dbpassword", "postgresql_password"])
   const database = parsed.pathname.replace(/^\//, "") || pickString(record, ["database", "dbname", "db_name", "name"])
-  const ipType = (parsed.searchParams.get("ipType")?.toUpperCase() as ConnectorIpType | null) ?? "PUBLIC"
+  const ipType = (parsed.searchParams.get("ipType")?.toUpperCase() as ConnectorIpType | null) ??
+    (process.env.DB_IP_TYPE?.toUpperCase() as ConnectorIpType | null) ??
+    "PUBLIC"
 
   if (!instanceConnectionName || !user || !password || !database) {
     return null
@@ -263,7 +279,8 @@ function buildConnectorTargetFromRecord(record: SupportedSecretShape): Connector
     poolConfig: {
       user,
       password,
-      database: DATABASE_NAME_OVERRIDE ?? database,
+      database: getDatabaseNameOverride() ?? database,
+      options: buildSearchPathOptions(),
       ...DEFAULT_POOL_OPTIONS,
     },
   }
@@ -338,6 +355,7 @@ export async function getDatabaseConfig(): Promise<ResolvedDatabaseConfig> {
         kind: "pool",
         poolConfig: {
           connectionString: applyDatabaseOverrideToConnectionString(process.env.DATABASE_URL.trim()),
+          options: buildSearchPathOptions(),
           ...DEFAULT_POOL_OPTIONS,
         },
       },
@@ -385,22 +403,22 @@ async function testConnection(target: DatabaseConnectionTarget) {
   }
 }
 
+export async function connectWithDatabaseConfig(databaseConfig: ResolvedDatabaseConfig): Promise<ActiveDatabaseConnection> {
+  try {
+    return await testConnection(databaseConfig.primary)
+  } catch (primaryError) {
+    if (!databaseConfig.fallback) {
+      throw primaryError
+    }
+
+    console.warn("[db] Primary DB connection failed, retrying with fallback connector settings.")
+    return testConnection(databaseConfig.fallback)
+  }
+}
+
 export async function getPool(): Promise<Pool> {
   if (!globalThis.__brandViolationDbConnectionPromise) {
-    globalThis.__brandViolationDbConnectionPromise = (async () => {
-      const databaseConfig = await getDatabaseConfig()
-
-      try {
-        return await testConnection(databaseConfig.primary)
-      } catch (primaryError) {
-        if (!databaseConfig.fallback) {
-          throw primaryError
-        }
-
-        console.warn("[db] Primary DB connection failed, retrying with fallback connector settings.")
-        return testConnection(databaseConfig.fallback)
-      }
-    })()
+    globalThis.__brandViolationDbConnectionPromise = getDatabaseConfig().then(connectWithDatabaseConfig)
   }
 
   const connection = await globalThis.__brandViolationDbConnectionPromise
@@ -427,3 +445,5 @@ export async function closePool() {
 }
 
 export { buildDatabaseConfigFromSecretPayload, quoteIdentifier }
+export const DB_SCHEMA_NAME = getSchemaName()
+export { SECRET_VERSION_NAME, getDatabaseNameOverride }

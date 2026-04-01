@@ -36,7 +36,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const result = await query<EnforcementRow>(
       `
-        update enforcement_queue
+        update brand_violation_enforcement_queue
         set status = $1
         where id = $2
         returning *

@@ -4,14 +4,14 @@ steps:
     args:
       - 'build'
       - '-t'
-      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}'
       - '.'
 
   # Push to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'push'
-      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}'
 
   # Deploy to Cloud Run
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -19,13 +19,16 @@ steps:
     args:
       - 'run'
       - 'deploy'
-      - 'brand-violation-am'
-      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+      - '${_SERVICE_NAME}'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}'
       - '--region=${_REGION}'
       - '--platform=managed'
       - '--no-allow-unauthenticated'
       - '--add-cloudsql-instances=${_CLOUD_SQL_INSTANCE}'
-      - '--set-env-vars=DB_SECRET_VERSION_NAME=${_DB_SECRET_VERSION},DB_DATABASE_NAME=${_DB_DATABASE_NAME}'
+      - '--set-env-vars=DB_SECRET_VERSION_NAME=${_DB_SECRET_VERSION},DB_DATABASE_NAME=${_DB_DATABASE_NAME},DB_SCHEMA_NAME=${_DB_SCHEMA_NAME}'
+      - '--remove-env-vars=DATABASE_URL'
+      - '--vpc-connector=${_VPC_CONNECTOR}'
+      - '--vpc-egress=private-ranges-only'
       - '--memory=512Mi'
       - '--cpu=1'
       - '--min-instances=0'
@@ -35,12 +38,16 @@ steps:
 substitutions:
   _REGION: us-central1
   _REPO_NAME: brand-violation
+  _SERVICE_NAME: brand-violations-am-screen
+  _IMAGE_NAME: brand-violations-am-screen
   _CLOUD_SQL_INSTANCE: ''     # Set via trigger: PROJECT_ID:REGION:INSTANCE_NAME
   _DB_SECRET_VERSION: ''      # Set via trigger: projects/PROJECT_NUM/secrets/SECRET_NAME/versions/latest
-  _DB_DATABASE_NAME: ''       # Set via trigger: i2oretail_dev
+  _DB_DATABASE_NAME: ''       # Optional via trigger: override the database name from the secret
+  _DB_SCHEMA_NAME: i2oretail_dev
+  _VPC_CONNECTOR: projects/i2o-shared-network/locations/us-central1/connectors/i2o-shared-vpc-connector
 
 images:
-  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/brand-violation-am:${SHORT_SHA}'
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/${_IMAGE_NAME}:${SHORT_SHA}'
 
 options:
   logging: CLOUD_LOGGING_ONLY

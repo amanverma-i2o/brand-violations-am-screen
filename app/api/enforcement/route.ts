@@ -22,7 +22,7 @@ export async function GET() {
         status,
         submitted_by,
         submitted_at
-      from enforcement_queue
+      from brand_violation_enforcement_queue
       order by suspect_product_code, submitted_at desc, id desc
     `)
 
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
     const result = await query<EnforcementRow>(
       `
-        insert into enforcement_queue (
+        insert into brand_violation_enforcement_queue (
           suspect_product_code,
           reseller_name,
           platform,

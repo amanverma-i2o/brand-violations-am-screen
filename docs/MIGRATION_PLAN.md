@@ -4,7 +4,7 @@
 
 The Brand Violation AM Screen currently loads all data from CSV files in `/public/` via PapaParse and persists user state in localStorage. This is a client-only architecture with no backend. We need to:
 
-1. **Migrate all CSV data to Postgres** (`i2oretail_dev` database) and create API routes for all data operations
+1. **Migrate all CSV data to Postgres** (into the existing `i2oretail_dev` schema) and create API routes for all data operations
 2. **Rename "Test Buy" to "Send for Enforcement"** and persist enforcement submissions to a new DB table
 3. **Remove Brand Registry Case Status & Case ID columns** from the table view while keeping KPI cards
 
@@ -42,7 +42,7 @@ TypeScript interfaces matching all DB tables and mirroring the key frontend type
 | `case_data` | Case management (replaces `amCaseData` state) | `suspect_product_code UNIQUE`, `case_status`, `case_id`, `infringement_types`, `trademark_number`, `complaint_verbiage`, `case_notes`, `status`, `violation_types`, `master_product_url` |
 | `user_selections` | User selections (replaces localStorage) | `suspect_product_code UNIQUE`, `violation_types`, `wrong_master`, `master_rank`, `action_taken`, `custom_master_url`, `partial_match` |
 | `note_history` | Note history | `suspect_product_code`, `note`, `"user"`, `created_at` |
-| `enforcement_queue` | New enforcement workflow queue | `suspect_product_code`, `reseller_name`, `platform`, `region`, `product_code`, `status DEFAULT 'pending'`, `submitted_by`, `submitted_at`, `UNIQUE(suspect_product_code, reseller_name)` |
+| `brand_violation_enforcement_queue` | New enforcement workflow queue | `suspect_product_code`, `reseller_name`, `platform`, `region`, `product_code`, `status DEFAULT 'pending'`, `submitted_by`, `submitted_at`, `UNIQUE(suspect_product_code, reseller_name)` |
 | `product_status_history` | Weekly status snapshots | `suspect_product_code`, `status`, `observed_date`, `created_at` |
 
 **Design note:** `master_type` is stored as the raw CSV value. `mapProductGroup()` normalization stays in the client layer.
@@ -81,9 +81,9 @@ Create `app/api/` route handlers using `query()` from `@/lib/db`.
 | `/api/user-selections/[suspect_product_code]` | PUT | Upsert single selection | `INSERT ... ON CONFLICT DO UPDATE` |
 | `/api/notes?code=X` | GET | Note history for product | `SELECT note, created_at, "user" FROM note_history WHERE suspect_product_code = $1` |
 | `/api/notes` | POST | Add a note history entry | `INSERT INTO note_history ...` |
-| `/api/enforcement` | GET | Load enforcement queue | `SELECT * FROM enforcement_queue` and return a keyed map |
-| `/api/enforcement` | POST | Submit for enforcement | `INSERT INTO enforcement_queue ... ON CONFLICT DO UPDATE SET status='pending'` |
-| `/api/enforcement/[id]` | PATCH | Update enforcement status | `UPDATE enforcement_queue SET status=$1 WHERE id=$2` |
+| `/api/enforcement` | GET | Load enforcement queue | `SELECT * FROM brand_violation_enforcement_queue` and return a keyed map |
+| `/api/enforcement` | POST | Submit for enforcement | `INSERT INTO brand_violation_enforcement_queue ... ON CONFLICT DO UPDATE SET status='pending'` |
+| `/api/enforcement/[id]` | PATCH | Update enforcement status | `UPDATE brand_violation_enforcement_queue SET status=$1 WHERE id=$2` |
 
 **File structure:**
 ```text
